@@ -11,8 +11,8 @@ const initialQuantities: Quantities = {
   tiramisu: 1,
 };
 
-export function useMenuBagAdapter(dishes: Dish[]): BagApi {
-  const [quantities, setQuantities] = useState<Quantities>(initialQuantities);
+export function useMenuBagAdapter(dishes: Dish[], demo = true): BagApi {
+  const [quantities, setQuantities] = useState<Quantities>(() => demo ? initialQuantities : {});
 
   return useMemo(() => {
     const lines = dishes.flatMap((dish) => {
@@ -26,10 +26,10 @@ export function useMenuBagAdapter(dishes: Dish[]): BagApi {
       0,
     );
 
-    function increment(dishId: string) {
+    function increment(dishId: string, quantity = 1) {
       setQuantities((current) => ({
         ...current,
-        [dishId]: (current[dishId] ?? 0) + 1,
+        [dishId]: (current[dishId] ?? 0) + quantity,
       }));
     }
 
@@ -58,7 +58,7 @@ export function useMenuBagAdapter(dishes: Dish[]): BagApi {
       lines,
       count,
       subtotal,
-      add: (dish) => increment(dish.id),
+      add: (dish, quantity) => increment(dish.id, quantity),
       increment,
       decrement,
       remove,

@@ -1,28 +1,40 @@
 "use client";
 
-import { useMemo } from "react";
-import { MenuPageClient } from "@/app/menu-page-client";
-import { adaptDishes } from "@/lib/menu-adapter";
+import { useCallback, useState } from "react";
 import { useMenuBagAdapter } from "@/lib/use-menu-bag";
-import type { RawDish, Restaurant } from "@/lib/menu-types";
+import type { Dish, Restaurant } from "@/lib/menu-types";
+import { BagDrawer } from "./bag-drawer";
+import { BagSummary } from "./bag-summary";
+import { BagFab } from "./bag-fab";
+import { CinematicExperience } from "./cinematic/cinematic-experience";
 
-type MenuBagAdapterProps = {
+type Props = {
   restaurant: Restaurant;
-  rawDishes: RawDish[];
+  dishes: Dish[];
+  storeSlug?: string;
 };
 
-export default function MenuBagAdapter({
-  restaurant,
-  rawDishes,
-}: MenuBagAdapterProps) {
-  const dishes = useMemo(() => adaptDishes(rawDishes), [rawDishes]);
-  const bag = useMenuBagAdapter(dishes);
+export default function MenuBagAdapter({ restaurant, dishes, storeSlug }: Props) {
+  const bag = useMenuBagAdapter(dishes, !storeSlug);
+  const [open, setOpen] = useState(false);
+  const openBag = () => setOpen(true);
+  const close = useCallback(() => setOpen(false), []);
 
   return (
-    <MenuPageClient
+    <CinematicExperience
       restaurant={restaurant}
-      rawDishes={rawDishes}
-      bag={bag}
-    />
+      dishes={dishes}
+      onAddToBag={bag.add}
+      bagSummary={<BagSummary bag={bag} onOpen={openBag} />}
+      bagTrigger={<BagFab count={bag.count} subtotal={bag.subtotal} onOpen={openBag} hidden={open} />}
+    >
+      <BagDrawer
+        open={open}
+        onClose={close}
+        bag={bag}
+        restaurantName={restaurant.name}
+        storeSlug={storeSlug}
+      />
+    </CinematicExperience>
   );
 }

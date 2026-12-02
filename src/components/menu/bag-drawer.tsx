@@ -1,25 +1,27 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { PointerEvent } from "react";
 import type { BagApi } from "@/lib/bag-types";
+import { OrderForm } from "./order-form";
 import { formatBRL } from "@/lib/menu-types";
 
 type BagDrawerProps = {
   bag: BagApi;
   open: boolean;
   onClose: () => void;
-  onCheckout?: () => void;
-  checkoutLabel?: string;
+  restaurantName?: string;
+  storeSlug?: string;
 };
 
 export function BagDrawer({
   bag,
   open,
   onClose,
-  onCheckout,
-  checkoutLabel = "Finalizar pedido",
+  restaurantName,
+  storeSlug,
 }: BagDrawerProps) {
+  const [sendingOrder, setSendingOrder] = useState(false);
   const dragStartY = useRef<number | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -30,7 +32,7 @@ export function BagDrawer({
     document.documentElement.style.overflow = "hidden";
 
     function handleKeyDown(event: KeyboardEvent) {
-      if (event.key === "Escape") onClose();
+      if (event.key === "Escape" && !sendingOrder) onClose();
     }
 
     window.addEventListener("keydown", handleKeyDown);
@@ -44,7 +46,7 @@ export function BagDrawer({
       window.removeEventListener("keydown", handleKeyDown);
       window.clearTimeout(focusTimer);
     };
-  }, [onClose, open]);
+  }, [onClose, open, sendingOrder]);
 
   if (!open) return null;
 
@@ -56,14 +58,14 @@ export function BagDrawer({
     if (dragStartY.current === null) return;
     const deltaY = event.clientY - dragStartY.current;
     dragStartY.current = null;
-    if (deltaY > 80) onClose();
+    if (deltaY > 80 && !sendingOrder) onClose();
   }
 
   return (
     <div
       className="cart-overlay"
       role="presentation"
-      onClick={onClose}
+      onClick={sendingOrder ? undefined : onClose}
       data-testid="bag-backdrop"
     >
       <section
@@ -83,7 +85,7 @@ export function BagDrawer({
         </div>
         <div className="drawer-heading">
           <div>
-            <span className="order-overline">LUME OSTERIA</span>
+            <span className="order-overline">{restaurantName}</span>
             <h2 id="cart-dialog-title">Sua sacola</h2>
           </div>
           <button
@@ -91,6 +93,7 @@ export function BagDrawer({
             className="drawer-close"
             type="button"
             onClick={onClose}
+            disabled={sendingOrder}
             aria-label="Fechar sacola"
           >
             ×
@@ -112,6 +115,7 @@ export function BagDrawer({
                   <button
                     type="button"
                     onClick={() => bag.decrement(dish.id)}
+                    disabled={sendingOrder}
                     aria-label={`Remover uma unidade de ${dish.name}`}
                   >
                     −
@@ -120,6 +124,7 @@ export function BagDrawer({
                   <button
                     type="button"
                     onClick={() => bag.increment(dish.id)}
+                    disabled={sendingOrder}
                     aria-label={`Adicionar uma unidade de ${dish.name}`}
                   >
                     +
@@ -127,6 +132,7 @@ export function BagDrawer({
                   <button
                     type="button"
                     onClick={() => bag.remove(dish.id)}
+                    disabled={sendingOrder}
                     aria-label={`Remover ${dish.name} da sacola`}
                   >
                     ×
@@ -137,27 +143,19 @@ export function BagDrawer({
           )}
         </div>
         <div className="drawer-total">
-          <span>Subtotal demonstrativo</span>
+          <span>{storeSlug ? "Subtotal" : "Subtotal demonstrativo"}</span>
           <strong>{formatBRL(bag.subtotal)}</strong>
         </div>
+        {storeSlug && <OrderForm slug={storeSlug} bag={bag} onSending={setSendingOrder} />}
         <div className="bag-drawer-actions">
           <button
             className="bag-clear-button"
             type="button"
             onClick={bag.clear}
-            disabled={bag.count === 0}
+            disabled={bag.count === 0 || sendingOrder}
           >
             Esvaziar sacola
           </button>
-          {onCheckout && (
-            <button
-              className="checkout-button"
-              type="button"
-              onClick={onCheckout}
-            >
-              {checkoutLabel}
-            </button>
-          )}
         </div>
       </section>
     </div>

@@ -1,0 +1,54 @@
+.shell {
+  background: #14110e;
+  color: #fcf3e8;
+  min-height: 100vh;
+  color-scheme: dark;
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+}
+.nav {
+  min-height: 68px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px 28px;
+  padding: 14px max(5vw, 18px);
+  border-bottom: 1px solid #3b2f25;
+}
+.nav > a { font-weight: 780; letter-spacing: .12em; }
+.nav span, .shell a:focus-visible { color: #f5a846; }
+.nav nav { display: flex; align-items: center; gap: 16px; }
+.content { width: min(1120px, 92vw); margin: auto; padding: 42px 0 80px; }
+.content h1 { font-size: clamp(2rem, 6vw, 3.75rem); letter-spacing: -.06em; line-height: 1.1; margin: 0 0 28px; font-weight: 730; }
+.content h2 { font-size: 1.35rem; font-weight: 680; margin-bottom: 12px; }
+.content h3 { font-size: 1.05rem; font-weight: 670; }
+.content p { color: #dbcbbb; }
+.content section { margin: 20px 0; padding: clamp(16px, 3vw, 30px); border: 1px solid #423429; border-radius: 18px; background: #201913; }
+.content form { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin: 12px 0; }
+.content label { display: grid; gap: 6px; flex: 1 1 190px; font-size: .91rem; }
+.content label:has(input[type=checkbox]) { display: flex; align-items: center; min-height: 44px; }
+.content input, .content select, .content textarea {
+  color: #fff7ef;
+  border: 1px solid #6a5644;
+  background: #14100c;
+  border-radius: 9px;
+  min-height: 44px;
+  min-width: 0;
+  width: 100%;
+  padding: 8px 12px;
+}
+.content input[type=checkbox] { width: 20px; }
+.shell button {
+  background: #f5a846;
+  color: #22160b;
+  border: 0;
+  border-radius: 9px;
+  min-height: 44px;
+  padding: 8px 16px;
+  font-weight: 690;
+}
+.shell button:hover { background: #ffd08c; }
+.shell :is(input, button, a, select, textarea):focus-visible { outline: 2px solid #ffe0a8; outline-offset: 3px; }
+.content a { color: #ffba68; text-decoration: underline; text-underline-offset: 3px; }
+.content article { padding: 16px 0; border-top: 1px solid #423429; overflow-wrap: anywhere; }
+.content aside { background: #312219; border-radius: 10px; padding: 14px; }

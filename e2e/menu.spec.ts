@@ -1,61 +1,37 @@
 import { expect, test } from "@playwright/test";
 
-test("the menu preserves category filters and bag quantity behavior", async ({
-  page,
-}) => {
+test("o menu filtra categorias e busca por nome sem exigir acentos", async ({ page }) => {
   await page.goto("/");
-
-  await expect(page.getByRole("heading", { name: "O cardápio" })).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "Insalata dell’orto" }),
-  ).toBeVisible();
-
   await page.getByRole("button", { name: "Massas" }).click();
-  await expect(
-    page.getByRole("heading", { name: "Tagliatelle al ragù" }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("heading", { name: "Insalata dell’orto" }),
-  ).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Tagliatelle al ragù" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Insalata dell’orto" })).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Todos 8" }).click();
-  await page.getByRole("button", { name: "Adicionar Insalata dell’orto à sacola" }).click();
-  await expect(
-    page.getByRole("button", { name: "Abrir sacola com 3 itens" }),
-  ).toBeVisible();
+  const search = page.getByRole("searchbox", { name: "Buscar no cardápio" });
+  await search.fill("ragu");
+  await expect(page.getByRole("heading", { name: "Tagliatelle al ragù" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Farfalle al pesto" })).toHaveCount(0);
+  await search.fill("sem resultados");
+  await expect(page.getByRole("status")).toHaveText("Nenhum prato encontrado.");
+});
 
-  const saladCard = page
-    .locator(".dish-card")
-    .filter({ has: page.getByRole("heading", { name: "Insalata dell’orto" }) });
-  await saladCard
-    .getByRole("button", { name: "Adicionar uma unidade de Insalata dell’orto" })
-    .click();
-  await expect(
-    page.getByRole("complementary", { name: "Resumo da sacola" }).locator(
-      ".subtotal-row strong",
-    ),
-  ).toHaveText("R$ 190,00");
-  await saladCard
-    .getByRole("button", { name: "Remover uma unidade de Insalata dell’orto" })
-    .click();
-  await expect(
-    page.getByRole("complementary", { name: "Resumo da sacola" }).locator(
-      ".subtotal-row strong",
-    ),
-  ).toHaveText("R$ 148,00");
-  await saladCard
-    .getByRole("button", { name: "Remover uma unidade de Insalata dell’orto" })
-    .click();
-  await expect(
-    saladCard.getByRole("button", {
-      name: "Adicionar Insalata dell’orto à sacola",
-    }),
-  ).toBeVisible();
-  await expect(
-    page.getByRole("complementary", { name: "Resumo da sacola" }).locator(
-      ".subtotal-row strong",
-    ),
-  ).toHaveText("R$ 106,00");
+test("o detalhe do prato atualiza o valor e adiciona a quantidade escolhida", async ({ page }) => {
+  await page.goto("/");
+  const trigger = page.getByRole("button", { name: "Ver detalhes de Insalata dell’orto" });
+  await trigger.click();
+  const details = page.getByRole("dialog", { name: "Insalata dell’orto" });
+  await expect(details).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(details).toHaveCount(0);
+  await expect(trigger).toBeFocused();
+
+  await trigger.click();
+  await details.getByRole("button", { name: "Aumentar quantidade" }).click();
+  await details.getByRole("button", { name: /Adicionar à sacola.*84,00/ }).click();
+  await expect(details).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Abrir sacola com 4 itens" }).click();
+  const bag = page.getByRole("dialog");
+  await expect(bag.locator(".drawer-total strong")).toHaveText("R$ 190,00");
 });
 
 test("the bag can be dismissed and cleared", async ({ page }) => {

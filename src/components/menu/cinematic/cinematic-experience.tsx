@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { AnimatePresence, motion } from "motion/react";
-import type { BagApi } from "@/lib/bag-types";
+import { useMemo, useRef, useState, type ReactNode } from "react";
+import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import type { Dish, Restaurant } from "@/lib/menu-types";
 import { CategoryNav } from "./category-nav";
+import { DishDetails } from "./dish-details";
 import { DishScene } from "./dish-scene";
 import { body, display } from "./fonts";
 import { HeroScene } from "./hero-scene";
@@ -12,15 +12,17 @@ import { HeroScene } from "./hero-scene";
 const EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
 const ALL = "Todos";
 
+function normalizeSearch(value: string) {
+  return value.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLocaleLowerCase("pt-BR");
+}
+
 type Props = {
   restaurant: Restaurant;
-  /** Aceito por compatibilidade com o MenuPageClient; as categorias são derivadas dos pratos. */
-  categories?: unknown;
   dishes: Dish[];
-  /** Aceito por compatibilidade; a sacola é controlada pelo MenuPageClient. */
-  bag?: BagApi;
-  onAddToBag: (dish: Dish) => void;
+  onAddToBag: (dish: Dish, quantity: number) => void;
   /** Botão flutuante e gaveta da sacola. */
+  bagTrigger: ReactNode;
+  bagSummary: ReactNode;
   children?: ReactNode;
 };
 
@@ -28,15 +30,16 @@ export function CinematicExperience({
   restaurant,
   dishes,
   onAddToBag,
+  bagTrigger,
+  bagSummary,
   children,
 }: Props) {
   const [active, setActive] = useState<string>(ALL);
   const menuRef = useRef<HTMLElement>(null);
 
-  useEffect(() => {
-    document.documentElement.classList.add("ix-snap");
-    return () => document.documentElement.classList.remove("ix-snap");
-  }, []);
+  const [query, setQuery] = useState("");
+  const [selected, setSelected] = useState<Dish | null>(null);
+  const reduceMotion = useReducedMotion();
 
   const categories = useMemo(() => {
     const seen = new Set<string>();
@@ -49,70 +52,122 @@ export function CinematicExperience({
     [dishes],
   );
 
-  const visible = useMemo(
-    () => (active === ALL ? dishes : dishes.filter((d) => d.category === active)),
-    [dishes, active],
-  );
+  const visible = useMemo(() => {
+    const search = normalizeSearch(query.trim());
+    return dishes.filter((dish) =>
+      (active === ALL || dish.category === active) &&
+      normalizeSearch(`${dish.name} ${dish.description} ${dish.category}`).includes(search),
+    );
+  }, [dishes, active, query]);
 
   function scrollToMenu() {
     const el = menuRef.current;
     if (!el) return;
     window.scrollTo({
       top: window.scrollY + el.getBoundingClientRect().top,
-      behavior: "smooth",
+      behavior: reduceMotion ? "instant" : "smooth",
     });
   }
 
-  function handleCategory(category: string) {
-    setActive(category);
-    const el = menuRef.current;
-    if (el && el.getBoundingClientRect().top < 0) scrollToMenu();
-  }
   return (
-    <div className={`${display.variable} ${body.variable} ix-root ix-page`}>
-      <HeroScene restaurant={restaurant} dish={heroDish} onExplore={scrollToMenu} />
-
-      <section id="cardapio" ref={menuRef} aria-label="Cardápio">
-        <CategoryNav categories={categories} active={active} onChange={handleCategory} />
-
-        <AnimatePresence mode="wait" initial={false}>
-          <motion.div
-            key={active}
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -16 }}
-            transition={{ duration: 0.35, ease: EASE }}
-          >
-            {visible.length > 0 ? (
-              visible.map((dish, i) => (
-                <DishScene
-                  key={dish.id}
-                  dish={dish}
-                  index={i}
-                  total={visible.length}
-                  onAdd={onAddToBag}
-                />
-              ))
-            ) : (
-              <p className="px-6 py-32 text-center text-[var(--ix-muted)]">
-                Nenhum prato nesta categoria.
-              </p>
+    <MotionConfig reducedMotion="user">
+      <div className={`${display.variable} ${body.variable} ix-root ix-page`} id="topo">
+        <div className="menu-frame menu-shell">
+          <aside className="menu-rail" aria-label="Restaurante">
+            <a className="menu-brand" href="#topo">
+              <span className="menu-brand-mark" aria-hidden="true">{restaurant.name.trim().slice(0, 1).toUpperCase()}</span>
+              <span>{restaurant.name}</span>
+            </a>
+            <nav aria-label="Navegação do cardápio" className="menu-rail-nav">
+              <a href="#cardapio">
+                <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+                  <path d="M4 15h16M3 19h18M6 15a6 6 0 1 1 12 0M12 7V5" />
+                </svg>
+                Cardápio
+              </a>
+            </nav>
+            {(restaurant.location || restaurant.hours) && (
+              <div className="menu-rail-info">
+                {restaurant.location && <p>{restaurant.location}</p>}
+                {restaurant.hours && <p>{restaurant.hours}</p>}
+              </div>
             )}
-          </motion.div>
-        </AnimatePresence>
-      </section>
+            <span className="menu-rail-brand">INOVA SCALE</span>
+          </aside>
+          <main className="menu-main">
+            <header className="menu-header">
+              <div>
+                <p className="menu-kicker">{restaurant.name}</p>
+                <h1 className="ix-display">O cardápio</h1>
+              </div>
+              <div className="menu-header-actions">
+                <div className="menu-search">
+                  <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round">
+                    <circle cx="10.5" cy="10.5" r="5.5" /><path d="m15 15 4 4" />
+                  </svg>
+                  <label htmlFor="menu-search" className="sr-only">Buscar no cardápio</label>
+                  <input
+                    id="menu-search" type="search" value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder="Buscar prato ou ingrediente"
+                  />
+                </div>
+                {bagTrigger}
+              </div>
+            </header>
+            {!query.trim() && <HeroScene restaurant={restaurant} dish={heroDish} onExplore={scrollToMenu} onDetails={setSelected} />}
+            <section id="cardapio" ref={menuRef} aria-labelledby="menu-heading" className="menu-catalog">
+              <h2 className="menu-section-title">Categorias</h2>
+              <CategoryNav dishes={dishes} categories={categories} active={active} onChange={setActive} />
+              <h2 id="menu-heading" className="menu-section-title">{query.trim() ? "Resultados da busca" : "Pratos do cardápio"}</h2>
 
-      <footer className="flex justify-center px-6 pb-32 pt-16">
-        <button
-          type="button"
-          onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          className="h-12 rounded-full border border-[var(--ix-line)] px-6 text-sm font-semibold text-[var(--ix-muted)] transition-colors hover:text-[var(--ix-fg)]"
-        >
-          Voltar ao topo
-        </button>
-      </footer>
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div
+                  key={active}
+                  className="menu-dish-grid"
+                  initial={{ opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.2, ease: EASE }}
+                >
+                  {visible.length > 0 ? (
+                    visible.map((dish, i) => (
+                      <DishScene
+                        key={dish.id}
+                        dish={dish}
+                        index={i}
+                        onDetails={setSelected}
+                      />
+                    ))
+                  ) : (
+                    <p role="status" className="menu-empty">
+                      Nenhum prato encontrado.
+                    </p>
+                  )}
+                </motion.div>
+              </AnimatePresence>
+            </section>
+          </main>
+          {bagSummary}
+        </div>
 
-      {children}
-    </div>
+        <footer className="menu-footer menu-frame">
+          <span>INOVA SCALE</span>
+          <a href="#topo">Voltar ao topo ↑</a>
+        </footer>
+
+        {selected && (
+          <DishDetails
+            dish={selected}
+            onClose={() => setSelected(null)}
+            onAdd={(dish, quantity) => {
+              onAddToBag(dish, quantity);
+              setSelected(null);
+            }}
+          />
+        )}
+        {children}
+      </div>
+    </MotionConfig>
   );
 }

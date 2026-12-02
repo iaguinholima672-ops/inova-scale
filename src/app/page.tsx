@@ -1,5 +1,6 @@
+import Link from "next/link";
 import MenuBagAdapter from "@/components/menu/menu-bag-adapter";
-import type { RawDish, Restaurant } from "@/lib/menu-types";
+import type { Dish, Restaurant } from "@/lib/menu-types";
 
 const restaurant: Restaurant = {
   name: "LUME",
@@ -8,7 +9,7 @@ const restaurant: Restaurant = {
   hours: "TER — DOM · 19H ÀS 23H",
 };
 
-const rawDishes: RawDish[] = [
+const dishes: Dish[] = [
   {
     id: "insalata",
     name: "Insalata dell’orto",
@@ -81,5 +82,12 @@ const rawDishes: RawDish[] = [
 ];
 
 export default function Home() {
-  return <MenuBagAdapter restaurant={restaurant} rawDishes={rawDishes} />;
+  return (
+    <>
+      <MenuBagAdapter restaurant={restaurant} dishes={dishes} />
+      <footer className="bg-[#f3f1fc] px-5 pb-24 pt-5 text-center text-[#5830ba]">
+        <Link href="/entrar" className="underline underline-offset-4">Acessar gestão INOVA SCALE</Link>
+      </footer>
+    </>
+  );
 }
