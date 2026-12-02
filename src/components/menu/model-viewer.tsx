@@ -39,10 +39,24 @@ export function DishModelViewer({ source, name }: { source: string; name: string
   }, [source, name]);
 
   return (
-    <div className="relative min-h-[260px] bg-[#f4effb] md:min-h-[420px]" aria-busy={status === "loading"}>
+    <div className="relative h-full min-h-[260px] bg-[#24201e] text-white md:min-h-[420px]" aria-busy={status === "loading"}>
       <div ref={host} className="absolute inset-0" hidden={status === "error"} />
       {status === "loading" && <p role="status" className="pointer-events-none absolute inset-x-4 top-4 text-sm">Carregando modelo 3D…</p>}
       {status === "error" && <p role="alert" className="absolute inset-x-4 top-4 text-sm">O modelo 3D está indisponível. Volte para a foto ou tente novamente.</p>}
+    </div>
+  );
+}
+
+
+export function DishModelPreview({ source, name }: { source: string; name: string }) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div>
+      <button type="button" aria-expanded={open} onClick={() => setOpen((current) => !current)}>
+        {open ? "Fechar prévia 3D" : "Conferir modelo 3D"}
+      </button>
+      {open && <DishModelViewer source={source} name={name} />}
     </div>
   );
 }

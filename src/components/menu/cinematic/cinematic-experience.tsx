@@ -6,7 +6,7 @@ import type { Dish, Restaurant } from "@/lib/menu-types";
 import { CategoryNav } from "./category-nav";
 import { DishDetails } from "./dish-details";
 import { DishScene } from "./dish-scene";
-import { body, display } from "./fonts";
+import { body } from "./fonts";
 import { HeroScene } from "./hero-scene";
 
 const EASE: [number, number, number, number] = [0.16, 1, 0.3, 1];
@@ -38,6 +38,7 @@ export function CinematicExperience({
   const menuRef = useRef<HTMLElement>(null);
 
   const [query, setQuery] = useState("");
+  const [showGrid, setShowGrid] = useState(false);
   const [selected, setSelected] = useState<Dish | null>(null);
   const reduceMotion = useReducedMotion();
 
@@ -71,7 +72,7 @@ export function CinematicExperience({
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className={`${display.variable} ${body.variable} ix-root ix-page`} id="topo">
+      <div className={`${body.variable} ix-root ix-page`} id="topo">
         <div className="menu-frame menu-shell">
           <aside className="menu-rail" aria-label="Restaurante">
             <a className="menu-brand" href="#topo">
@@ -97,8 +98,11 @@ export function CinematicExperience({
           <main className="menu-main">
             <header className="menu-header">
               <div>
-                <p className="menu-kicker">{restaurant.name}</p>
-                <h1 className="ix-display">O cardápio</h1>
+                <p className="menu-kicker menu-heading-kicker">{restaurant.subtitle || restaurant.name}</p>
+                <h1 className="ix-display menu-headline">
+                  <span>O cardápio</span>
+                  <em>da casa.</em>
+                </h1>
               </div>
               <div className="menu-header-actions">
                 <div className="menu-search">
@@ -115,20 +119,26 @@ export function CinematicExperience({
                 {bagTrigger}
               </div>
             </header>
-            {!query.trim() && <HeroScene restaurant={restaurant} dish={heroDish} onExplore={scrollToMenu} onDetails={setSelected} />}
+            <CategoryNav dishes={dishes} categories={categories} active={active} onChange={setActive} />
+            {!query.trim() && <HeroScene dish={heroDish} onExplore={scrollToMenu} onDetails={setSelected} />}
             <section id="cardapio" ref={menuRef} aria-labelledby="menu-heading" className="menu-catalog">
-              <h2 className="menu-section-title">Categorias</h2>
-              <CategoryNav dishes={dishes} categories={categories} active={active} onChange={setActive} />
-              <h2 id="menu-heading" className="menu-section-title">{query.trim() ? "Resultados da busca" : "Pratos do cardápio"}</h2>
+              <div className="menu-section-bar">
+                <h2 id="menu-heading" className="menu-section-title">{query.trim() ? "Resultados da busca" : active === ALL ? "Pratos da casa" : active}</h2>
+                {!query.trim() && active === ALL && (
+                  <button type="button" className="menu-toggle-grid" aria-pressed={showGrid} onClick={() => setShowGrid((value) => !value)}>
+                    {showGrid ? "Ver em faixa" : "Ver todos"}
+                  </button>
+                )}
+              </div>
 
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={active}
-                  className="menu-dish-grid"
-                  initial={{ opacity: 0, y: 8 }}
+                  className={`menu-dish-grid ${!showGrid && !query.trim() && active === ALL ? "menu-dish-rail ix-noscroll" : ""}`}
+                  initial={{ opacity: 0, y: reduceMotion ? 0 : 12 }}
                   animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -4 }}
-                  transition={{ duration: 0.2, ease: EASE }}
+                  exit={{ opacity: 0, y: reduceMotion ? 0 : -6 }}
+                  transition={{ duration: reduceMotion ? 0 : 0.24, ease: EASE }}
                 >
                   {visible.length > 0 ? (
                     visible.map((dish, i) => (
@@ -160,10 +170,7 @@ export function CinematicExperience({
           <DishDetails
             dish={selected}
             onClose={() => setSelected(null)}
-            onAdd={(dish, quantity) => {
-              onAddToBag(dish, quantity);
-              setSelected(null);
-            }}
+            onAdd={onAddToBag}
           />
         )}
         {children}

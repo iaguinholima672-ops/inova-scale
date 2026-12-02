@@ -31,7 +31,7 @@ export async function startModel(form: FormData) {
     const response = await fetch(endpoint, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ image_url: photo, enable_pbr: true }),
+      body: JSON.stringify({ image_url: photo, enable_pbr: form.get("quality") !== "standard" }),
       signal: AbortSignal.timeout(15000),
       redirect: "error",
     });

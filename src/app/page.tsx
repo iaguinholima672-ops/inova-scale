@@ -85,7 +85,7 @@ export default function Home() {
   return (
     <>
       <MenuBagAdapter restaurant={restaurant} dishes={dishes} />
-      <footer className="bg-[#f3f1fc] px-5 pb-24 pt-5 text-center text-[#5830ba]">
+      <footer className="bg-[#181411] px-5 pb-24 pt-5 text-center text-[#ffad66]">
         <Link href="/entrar" className="underline underline-offset-4">Acessar gestão INOVA SCALE</Link>
       </footer>
     </>

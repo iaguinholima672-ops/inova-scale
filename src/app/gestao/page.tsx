@@ -1,6 +1,8 @@
 import { connection } from "next/server";
 import Link from "next/link";
 import { Suspense } from "react";
+import { DishModelPreview } from "@/components/menu/model-viewer";
+import { meshyModelUrl } from "@/lib/inova/model-file";
 import { Console } from "@/components/inova/console";
 import { requireSession } from "@/lib/inova/supabase";
 import { formatBRL } from "@/lib/menu-types";
@@ -45,6 +47,7 @@ async function StoreConsole({ searchParams }: { searchParams: Promise<{ loja?: s
     </Console>
   );
 
+  const modelConfigured = Boolean(process.env.MESHY_API_KEY && process.env.SUPABASE_SERVICE_ROLE_KEY);
   const [products, orders, jobs] = await Promise.all([
     db.from("inova_products").select("id,name,category,description,price_cents,available,image_path,approved_job_id").eq("store_id", store.id).order("name"),
     db.from("inova_orders").select("id,customer,status,total_cents,items,created_at").eq("store_id", store.id).order("created_at", { ascending: false }).limit(30),
@@ -91,7 +94,11 @@ async function StoreConsole({ searchParams }: { searchParams: Promise<{ loja?: s
               {product.image_path && <form action={startModel}>
                 <input type="hidden" name="store" value={store.id} />
                 <input type="hidden" name="product" value={product.id} />
-                <button type="submit">Gerar modelo 3D da foto</button>
+                <label>Acabamento do modelo<select name="quality" defaultValue="pbr">
+                  <option value="pbr">Texturas com material e iluminação (PBR)</option>
+                  <option value="standard">Textura padrão</option>
+                </select></label>
+                <button type="submit" disabled={!modelConfigured}>Gerar modelo 3D da foto</button>
               </form>}
             </details>
           </article>
@@ -99,15 +106,22 @@ async function StoreConsole({ searchParams }: { searchParams: Promise<{ loja?: s
       </section>
       <section>
         <h2>Processamentos 3D</h2>
+        {!modelConfigured && <p role="status">A geração precisa da chave Meshy e da credencial de servidor do Supabase nas variáveis do ambiente.</p>}
         {jobs.error && <p role="alert">Não foi possível carregar os processamentos.</p>}
         {jobs.data?.length === 0 && <p>Envie a foto de um produto para iniciar uma geração.</p>}
         {jobs.data?.map((job) => {
           const product = products.data?.find(({ id }) => id === job.product_id);
           const published = product?.approved_job_id === job.id;
+          const model = meshyModelUrl(job.model_url);
           return (
           <article key={job.id}>
             <h3>{product?.name ?? "Produto"} · {jobStatuses[job.status as keyof typeof jobStatuses]}</h3>
-            {job.model_url?.startsWith("https://assets.meshy.ai/") && <a href={job.model_url}>Baixar modelo GLB</a>}
+            {model && (
+              <>
+                <DishModelPreview source={model} name={product?.name ?? "Produto"} />
+                <a href={model}>Baixar modelo GLB</a>
+              </>
+            )}
             {["em_andamento", "concluido"].includes(job.status) && <form action={refreshModel}>
               <input type="hidden" name="store" value={store.id} />
               <input type="hidden" name="id" value={job.id} />

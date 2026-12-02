@@ -83,3 +83,23 @@ test("the mobile bottom sheet closes when dragged down", async ({ page }) => {
   });
   await expect(page.getByRole("dialog")).toHaveCount(0);
 });
+
+test("o catálogo móvel alterna a faixa de pratos e respeita movimento reduzido", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/");
+
+  const rail = page.locator(".menu-dish-rail");
+  await expect(rail).toBeVisible();
+  await expect.poll(() => rail.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+  await page.getByRole("button", { name: "Ver todos" }).click();
+  await expect(rail).toHaveCount(0);
+
+  await page.getByRole("button", { name: "Ver prato", exact: true }).click();
+  const detail = page.getByRole("dialog", { name: "Pizza della casa" });
+  await expect(detail).toBeVisible();
+  await expect(detail).toHaveCSS("animation-name", "none");
+  await page.getByRole("button", { name: "Fechar detalhes do prato" }).click();
+  await expect(detail).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Ver prato", exact: true })).toBeFocused();
+});

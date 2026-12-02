@@ -1,62 +1,65 @@
 "use client";
 
-import { ArrowIcon } from "../arrow-icon";
 import Image from "next/image";
 import { useRef } from "react";
-import { motion, useReducedMotion, useScroll, useTransform } from "motion/react";
-import { formatBRL, type Dish, type Restaurant } from "@/lib/menu-types";
+import { motion, useReducedMotion, useScroll, useSpring, useTransform } from "motion/react";
+import { formatBRL, type Dish } from "@/lib/menu-types";
+import { ArrowIcon } from "../arrow-icon";
 
 type Props = {
-  restaurant: Restaurant;
   dish?: Dish;
   onExplore: () => void;
   onDetails: (dish: Dish) => void;
 };
 
-export function HeroScene({ restaurant, dish, onExplore, onDetails }: Props) {
+const easing = [0.2, 0.75, 0.25, 1] as const;
+
+export function HeroScene({ dish, onExplore, onDetails }: Props) {
   const ref = useRef<HTMLElement>(null);
   const reduced = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
-  const imageY = useTransform(scrollYProgress, [0, 1], ["0%", "13%"]);
-  const imageScale = useTransform(scrollYProgress, [0, 1], [1, 1.1]);
-  const imageRotation = useTransform(scrollYProgress, [0, 1], [-3, 2]);
-  const hasPhoto = Boolean(dish?.image);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start 75%", "end start"] });
+  const progress = useSpring(scrollYProgress, { stiffness: 145, damping: 24, restDelta: 0.001 });
+  const imageY = useTransform(progress, [0, 1], ["-7%", "16%"]);
+  const imageScale = useTransform(progress, [0, 1], [1.03, 1.22]);
+  const imageRotation = useTransform(progress, [0, 1], [-2.5, 4]);
+  const glowX = useTransform(progress, [0, 1], ["-10%", "23%"]);
+  const reveal = (delay: number) => ({
+    initial: reduced ? false as const : { opacity: 0.25, y: 20 },
+    animate: { opacity: 1, y: 0 },
+    transition: { duration: reduced ? 0 : 0.68, delay: reduced ? 0 : delay, ease: easing },
+  });
 
   return (
-    <section ref={ref} className="menu-hero" data-photo={hasPhoto} aria-label="Abertura">
+    <section ref={ref} id="destaque" className="menu-hero" data-photo={Boolean(dish?.image)} aria-label="Destaque do cardápio">
+      <motion.div className="menu-hero-glow" aria-hidden="true" style={reduced ? undefined : { x: glowX }} />
       {dish?.image && (
         <div className="menu-hero-media">
-          <motion.div className="menu-hero-image" style={reduced ? undefined : { y: imageY, scale: imageScale, rotate: imageRotation }}
-            initial={reduced ? false : { opacity: 0, x: 36 }}
+          <motion.div className="menu-hero-image"
+            initial={reduced ? false : { opacity: 0.25, x: 65 }}
             animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.75, ease: [0.22, 1, 0.36, 1] }}>
+            transition={{ duration: reduced ? 0 : 1.04, ease: easing }}
+            style={reduced ? undefined : { y: imageY, scale: imageScale, rotate: imageRotation }}
+          >
             <Image src={dish.image} alt={dish.imageAlt ?? dish.name} fill preload
               unoptimized={dish.image.startsWith("/api/inova/photo/")}
-              sizes="(min-width: 1100px) 720px, (min-width: 761px) 66vw, 100vw" className="object-cover" />
+              sizes="(min-width: 1100px) 640px, (min-width: 761px) 58vw, 68vw" className="object-cover" />
           </motion.div>
         </div>
       )}
-      <motion.div
-        className="menu-hero-copy"
-        initial={reduced ? false : { opacity: 0, y: 14 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.52, ease: [0.22, 1, 0.36, 1] }}
-      >
-        {restaurant.subtitle && <p className="menu-kicker">{restaurant.subtitle}</p>}
-        <h2 className="ix-display">Os sabores <em>da casa.</em></h2>
-        <button type="button" className="menu-primary" onClick={onExplore}>
-          Explorar o cardápio
-          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-            <path d="M12 4v15m-6-6 6 6 6-6" />
-          </svg>
-        </button>
-      </motion.div>
-      {dish && (
-        <button type="button" className="menu-feature" onClick={() => onDetails(dish)}>
-          <span><small>Em destaque</small><strong>{dish.name}</strong></span>
-          <span>{formatBRL(dish.price)} <ArrowIcon /></span>
-        </button>
-      )}
+      <div className="menu-hero-copy">
+        {dish && <motion.p className="menu-kicker menu-feature-label" {...reveal(0.06)}>Destaque da casa</motion.p>}
+        <motion.h2 className="ix-display" {...reveal(0.15)}>{dish?.name ?? "Escolha seu prato"}</motion.h2>
+        {dish && <motion.p className="menu-hero-price" {...reveal(0.24)}>{formatBRL(dish.price)}</motion.p>}
+        <motion.button
+          type="button"
+          className="menu-primary"
+          onClick={dish ? () => onDetails(dish) : onExplore}
+          whileTap={reduced ? undefined : { scale: 0.95 }}
+          {...reveal(0.32)}
+        >
+          {dish ? "Ver prato" : "Explorar cardápio"} <ArrowIcon />
+        </motion.button>
+      </div>
     </section>
   );
 }

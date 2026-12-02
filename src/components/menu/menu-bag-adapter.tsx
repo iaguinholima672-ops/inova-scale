@@ -26,7 +26,7 @@ export default function MenuBagAdapter({ restaurant, dishes, storeSlug }: Props)
       dishes={dishes}
       onAddToBag={bag.add}
       bagSummary={<BagSummary bag={bag} onOpen={openBag} />}
-      bagTrigger={<BagFab count={bag.count} subtotal={bag.subtotal} onOpen={openBag} hidden={open} />}
+      bagTrigger={<BagFab count={bag.count} onOpen={openBag} hidden={open} />}
     >
       <BagDrawer
         open={open}

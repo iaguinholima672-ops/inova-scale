@@ -2,6 +2,7 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { useReducedMotion } from "motion/react";
 import { DishModelViewer } from "../model-viewer";
 import { formatBRL, type Dish } from "@/lib/menu-types";
 
@@ -13,59 +14,88 @@ type Props = {
 
 export function DishDetails({ dish, onClose, onAdd }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const closeButton = useRef<HTMLButtonElement>(null);
+  const exitTimer = useRef<number | undefined>(undefined);
+  const reduced = useReducedMotion();
   const [quantity, setQuantity] = useState(1);
   const [showModel, setShowModel] = useState(false);
+  const [closing, setClosing] = useState(false);
+  const visual = Boolean(dish.image || dish.modelUrl);
 
   useEffect(() => {
     const element = dialog.current;
     const previousFocus = document.activeElement;
     element?.showModal();
+    closeButton.current?.focus();
     return () => {
+      window.clearTimeout(exitTimer.current);
       element?.close();
-      if (previousFocus instanceof HTMLElement) previousFocus.focus();
+      if (previousFocus instanceof HTMLElement) previousFocus.focus({ preventScroll: true });
     };
   }, []);
+
+  function dismiss() {
+    if (exitTimer.current !== undefined) return;
+    if (reduced || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      onClose();
+      return;
+    }
+    setClosing(true);
+    exitTimer.current = window.setTimeout(onClose, 220);
+  }
 
   return (
     <dialog
       ref={dialog}
       aria-labelledby="dish-details-title"
-      onCancel={(event) => { event.preventDefault(); onClose(); }}
-      className="ix-dish-dialog fixed inset-x-0 bottom-0 top-auto mx-auto max-h-[92dvh] w-full max-w-4xl overflow-y-auto overscroll-contain rounded-t-3xl bg-[var(--ix-surface)] text-[var(--ix-fg)] backdrop:bg-black/75 sm:inset-y-0 sm:my-auto sm:w-[calc(100%-2rem)] sm:rounded-3xl"
+      aria-busy={closing}
+      onCancel={(event) => { event.preventDefault(); dismiss(); }}
+      className="ix-dish-dialog"
+      data-closing={closing}
     >
-      <div className={`relative ${dish.image || showModel ? "md:grid md:grid-cols-[1fr_1fr]" : ""}`}>
-        {showModel && dish.modelUrl ? <DishModelViewer source={dish.modelUrl} name={dish.name} /> : dish.image && (
-          <div className="relative aspect-[16/9] md:aspect-auto md:min-h-[420px]">
-            <Image src={dish.image} unoptimized={dish.image.startsWith("/api/inova/photo/")} alt={dish.imageAlt ?? dish.name} fill sizes="(min-width: 920px) 448px, (min-width: 768px) 50vw, 100vw" className="object-cover" />
+      <div className="dish-detail-layout" data-visual={visual}>
+        {visual && (
+          <div className="dish-detail-media" data-model={showModel}>
+            {showModel && dish.modelUrl ? (
+              <DishModelViewer source={dish.modelUrl} name={dish.name} />
+            ) : dish.image && (
+              <Image src={dish.image} unoptimized={dish.image.startsWith("/api/inova/photo/")}
+                alt={dish.imageAlt ?? dish.name} fill sizes="(min-width: 920px) 448px, (min-width: 761px) 50vw, 100vw" />
+            )}
           </div>
         )}
-        <button
-          type="button"
-          onClick={onClose}
-          className="absolute right-4 top-4 min-h-11 rounded-full bg-black/80 px-4 text-sm font-semibold text-white"
-        >
-          Fechar
+        <button ref={closeButton} type="button" onClick={dismiss} className="dish-detail-back" aria-label="Fechar detalhes do prato">
+          <svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+            <path d="m14 6-6 6 6 6" />
+          </svg>
         </button>
-        <div className={`px-5 pt-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-8 md:pt-16 md:pb-10 ${dish.image ? "" : "mt-12"}`}>
-          <p className="text-sm text-[var(--ix-accent)]">{dish.category}</p>
-          <h2 id="dish-details-title" className="ix-display mt-2 text-4xl">{dish.name}</h2>
-          <p className="mt-3 text-[var(--ix-muted)]">{dish.description}</p>
-          <p className="mt-4 text-lg font-semibold">{formatBRL(dish.price)}</p>
-          {dish.modelUrl && (
-            <button type="button" aria-pressed={showModel} onClick={() => setShowModel((current) => !current)}
-              className="mt-4 min-h-11 rounded-full border border-[var(--ix-line)] px-4 text-sm font-semibold text-[var(--ix-accent)]">
-              {showModel ? (dish.image ? "Voltar à foto" : "Fechar visualização 3D") : "Ver prato em 3D"}
-            </button>
-          )}
-
-          <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-            <div role="group" aria-label="Quantidade" className="flex items-center gap-3">
-              <button type="button" onClick={() => setQuantity(quantity - 1)} disabled={quantity === 1} aria-label="Diminuir quantidade" className="size-11 rounded-full border border-[var(--ix-line)] disabled:opacity-50">−</button>
+        <div className="dish-detail-panel">
+          <div className="dish-detail-info">
+            <p className="menu-kicker">{dish.category}</p>
+            <h2 id="dish-details-title" className="ix-display">{dish.name}</h2>
+            <p className="dish-detail-price">{formatBRL(dish.price)}</p>
+            {dish.description && <p className="dish-detail-description">{dish.description}</p>}
+            {dish.modelUrl && (
+              <button type="button" aria-pressed={showModel} onClick={() => setShowModel((current) => !current)} className="dish-detail-model">
+                <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
+                  <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm0 9 8-4.5M12 12 4 7.5M12 12v9" />
+                </svg>
+                {showModel ? (dish.image ? "Voltar à foto" : "Fechar visualização 3D") : "Veja seu prato antes de pedir"}
+              </button>
+            )}
+          </div>
+          <div className="dish-detail-actions">
+            <div role="group" aria-label="Quantidade" className="dish-detail-quantity">
+              <button type="button" onClick={() => setQuantity((value) => value - 1)} disabled={quantity === 1} aria-label="Diminuir quantidade">−</button>
               <output aria-label="Unidades">{quantity}</output>
-              <button type="button" onClick={() => setQuantity(quantity + 1)} aria-label="Aumentar quantidade" className="size-11 rounded-full border border-[var(--ix-line)]">+</button>
+              <button type="button" onClick={() => setQuantity((value) => value + 1)} disabled={quantity === 50} aria-label="Aumentar quantidade">+</button>
             </div>
-            <button type="button" onClick={() => onAdd(dish, quantity)} className="min-h-12 rounded-full px-5 font-semibold ix-dish-action">
-              Adicionar à sacola · {formatBRL(dish.price * quantity)}
+            <button type="button" disabled={closing} className="ix-dish-action" onClick={() => {
+              if (exitTimer.current !== undefined) return;
+              onAdd(dish, quantity);
+              dismiss();
+            }}>
+              <span>Adicionar à sacola</span> <strong>{formatBRL(dish.price * quantity)}</strong>
             </button>
           </div>
         </div>
