@@ -72,6 +72,20 @@ em `/cardapio/<slug>` usam o catálogo e os preços do Supabase. Pedidos
 enviados pelo cardápio registram itens no painel e não cobram valores.
 
 
+## Painel da plataforma
+
+Entre em `/entrar` com uma conta administradora para abrir `/inova`.
+A visão geral mostra quantos estabelecimentos existem e quantos cardápios
+estão ativos. Na lista, é possível buscar por nome e filtrar pelo status.
+
+Use **Novo estabelecimento** para criar uma loja e **Administrar** para
+editar seus dados ou vincular uma conta com e-mail verificado. Alterar o
+endereço do cardápio muda o link público; desativá-lo torna esse link e os
+novos pedidos indisponíveis sem apagar os dados.
+
+O painel usa as permissões e tabelas já existentes. Esta atualização não
+requer migração nem novas variáveis de ambiente.
+
 ## Deploy manual no Netlify
 
 O ZIP contém o código-fonte. Extraia o arquivo, abra um terminal na pasta

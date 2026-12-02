@@ -1,60 +1,98 @@
-import { connection } from "next/server";
 import Link from "next/link";
+import { connection } from "next/server";
 import { Suspense } from "react";
 import { Console } from "@/components/inova/console";
 import { requireAdmin } from "@/lib/inova/supabase";
-import { assignOwner, saveStore } from "./actions";
+import { readFilters, single, storeNamePattern, storesHref, type SearchParams } from "./stores";
+import { Notice, PlatformFallback, StatusBadge } from "./ui";
+import styles from "./platform.module.css";
 
-type Store = { id: string; name: string; slug: string; subtitle: string; location: string; hours: string; active: boolean };
+const pageSize = 20;
+const number = Intl.NumberFormat("pt-BR");
 
-function StoreForm({ store }: { store?: Store }) {
-  return (
-    <form action={saveStore}>
-      {store && <input type="hidden" name="id" value={store.id} />}
-      <label>Nome<input name="name" defaultValue={store?.name} required maxLength={100} /></label>
-      <label>Endereço do cardápio<input name="slug" defaultValue={store?.slug} minLength={2} maxLength={63} pattern="[a-z0-9][a-z0-9\-]*" required /></label>
-      <label>Descrição curta<input name="subtitle" defaultValue={store?.subtitle} maxLength={100} /></label>
-      <label>Localização<input name="location" defaultValue={store?.location} maxLength={100} /></label>
-      <label>Horário<input name="hours" defaultValue={store?.hours} maxLength={100} /></label>
-      <label><input type="checkbox" name="active" defaultChecked={store?.active ?? true} />Cardápio ativo</label>
-      <button type="submit">{store ? "Salvar" : "Criar estabelecimento"}</button>
-    </form>
-  );
-}
-
-async function Admin({ searchParams }: { searchParams: Promise<{ aviso?: string }> }) {
+async function Admin({ searchParams }: { searchParams: Promise<SearchParams> }) {
   await connection();
   const db = await requireAdmin();
-  const [{ aviso }, { data, error }] = await Promise.all([
-    searchParams, db.from("inova_stores").select("id,name,slug,subtitle,location,hours,active").order("name"),
+  const params = await searchParams;
+  const { term, status, page } = readFilters(params);
+  const from = (page - 1) * pageSize;
+  const pattern = storeNamePattern(term);
+  let list = db.from("inova_stores").select("id,name,slug,location,active", { count: "exact" });
+  if (pattern) list = list.ilike("name", pattern);
+  if (status) list = list.eq("active", status === "ativas");
+  const [stores, active, inactive] = await Promise.all([
+    list.order("name").order("id").range(from, from + pageSize - 1),
+    db.from("inova_stores").select("id", { count: "exact", head: true }).eq("active", true),
+    db.from("inova_stores").select("id", { count: "exact", head: true }).eq("active", false),
   ]);
+  const count = stores.count ?? 0;
+  const total = active.count === null || inactive.count === null ? null : active.count + inactive.count;
+  const filtered = Boolean(term || status);
+  const metrics = [
+    ["Total de estabelecimentos", total],
+    ["Cardápios ativos", active.count],
+    ["Cardápios inativos", inactive.count],
+  ] as const;
+
   return (
     <Console title="Administração INOVA SCALE" signedIn>
-      {aviso && <p role="status">{aviso}</p>}
-      <section><h2>Novo estabelecimento</h2><StoreForm /></section>
-      <section>
-        <h2>Estabelecimentos</h2>
-        {error && <p role="alert">Não foi possível carregar os estabelecimentos.</p>}
-        {data?.length === 0 && <p>Ainda não há estabelecimentos cadastrados.</p>}
-        {data?.map((store) => (
-          <article key={store.id}>
-            <h3>{store.name}</h3>
-            <Link href={`/gestao?loja=${store.id}`}>Abrir gestão</Link>
-            {" · "}
-            <Link href={`/cardapio/${store.slug}`}>Ver cardápio</Link>
-            <StoreForm store={store} />
-            <form action={assignOwner}>
-              <input type="hidden" name="store" value={store.id} />
-              <label>E-mail verificado do responsável<input type="email" name="email" maxLength={254} required /></label>
-              <button type="submit">Conceder acesso</button>
-            </form>
-          </article>
+      <div className={styles.intro}>
+        <p>Gerencie os estabelecimentos, os links públicos e os acessos à gestão.</p>
+        <Link className={styles.primaryLink} href="/inova/lojas/nova">Novo estabelecimento</Link>
+      </div>
+      <Notice code={single(params.aviso)} />
+      <dl className={styles.metrics} aria-label="Visão geral da plataforma">
+        {metrics.map(([label, value]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>{value === null ? "Indisponível" : number.format(value)}</dd>
+          </div>
         ))}
+      </dl>
+      <section aria-labelledby="estabelecimentos">
+        <h2 id="estabelecimentos">Estabelecimentos</h2>
+        <form key={JSON.stringify([term, status])} action="/inova" method="get" className={styles.filters} role="search" aria-label="Filtrar estabelecimentos">
+          <label>Buscar por nome<input type="search" name="busca" defaultValue={term} maxLength={100} placeholder="Ex.: Restaurante Lume" /></label>
+          <label>Status do cardápio
+            <select name="status" defaultValue={status ?? ""}>
+              <option value="">Todos</option>
+              <option value="ativas">Ativos</option>
+              <option value="inativas">Inativos</option>
+            </select>
+          </label>
+          <button type="submit">Filtrar</button>
+          {filtered && <Link href="/inova">Limpar filtros</Link>}
+        </form>
+        {stores.error ? <p role="alert">Não foi possível carregar esta página de estabelecimentos.</p> : (
+          <>
+            {stores.data.length === 0 && <p>{filtered ? "Nenhum estabelecimento encontrado com esses filtros." : "Ainda não há estabelecimentos nesta página."}</p>}
+            {stores.data.length > 0 && <p className={styles.results}>Exibindo {number.format(from + 1)} a {number.format(from + stores.data.length)} de {number.format(count)}.</p>}
+            <ul className={styles.stores}>
+              {stores.data.map((store) => (
+                <li className={styles.store} key={store.id}>
+                  <div>
+                    <h3><Link href={`/inova/lojas/${store.id}`}>{store.name}</Link></h3>
+                    <p>/{store.slug}{store.location ? ` · ${store.location}` : ""}</p>
+                  </div>
+                  <StatusBadge active={store.active} />
+                  <Link href={`/inova/lojas/${store.id}`} aria-label={`Administrar ${store.name}`}>Administrar</Link>
+                </li>
+              ))}
+            </ul>
+          </>
+        )}
+        {(page > 1 || from + pageSize < count) && (
+          <nav className={styles.pagination} aria-label="Paginação de estabelecimentos">
+            {page > 1 && <Link href={storesHref(term, status, page - 1)}>Página anterior</Link>}
+            <span>Página {number.format(page)}</span>
+            {from + pageSize < count && <Link href={storesHref(term, status, page + 1)}>Próxima página</Link>}
+          </nav>
+        )}
       </section>
     </Console>
   );
 }
 
-export default function Page(props: { searchParams: Promise<{ aviso?: string }> }) {
-  return <Suspense fallback={<Console title="Carregando plataforma…" />}><Admin {...props} /></Suspense>;
+export default function Page(props: { searchParams: Promise<SearchParams> }) {
+  return <Suspense fallback={<PlatformFallback />}><Admin {...props} /></Suspense>;
 }
