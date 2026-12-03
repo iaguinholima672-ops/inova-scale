@@ -10,11 +10,11 @@ function storePage(id: string) {
 export async function saveStore(form: FormData) {
   const db = await requireAdmin();
   const id = field(form, "id");
-  if (id && !uuid.test(id)) result("/inova", "Estabelecimento inválido.");
+  if (id && !uuid.test(id)) result("/inova/lojas/nova", "Estabelecimento inválido.");
 
   const name = field(form, "name");
   const slug = field(form, "slug", 63).toLowerCase();
-  const path = id ? storePage(id) : "/inova";
+  const path = id ? storePage(id) : "/inova/lojas/nova";
   if (!name || !/^[a-z0-9][a-z0-9-]{1,62}$/.test(slug)) {
     result(path, "Informe o nome da loja e um endereço válido.");
   }

@@ -4,7 +4,6 @@ import { Suspense } from "react";
 import { requireAdmin } from "@/lib/inova/supabase";
 import { AdminLayout } from "./admin-layout";
 import styles from "./admin.module.css";
-import { StoreForm } from "./store-form";
 
 type SearchParams = { aviso?: string; busca?: string; status?: string; pagina?: string };
 
@@ -34,7 +33,8 @@ async function Admin({ searchParams }: { searchParams: Promise<SearchParams> }) 
   const db = await requireAdmin();
   const params = await searchParams;
   const search = typeof params.busca === "string" ? params.busca.trim().slice(0, 100) : "";
-  const status = params.status === "publicado" || params.status === "rascunho" ? params.status : "";
+  const status = params.status === "publicado" || params.status === "ativas" ? "publicado"
+    : params.status === "rascunho" || params.status === "inativas" ? "rascunho" : "";
   const requestedPage = Number(params.pagina);
   const page = Number.isSafeInteger(requestedPage) && requestedPage > 0 && requestedPage <= 10000 ? requestedPage : 1;
   let stores = db.from("inova_stores").select("id,name,slug,location,active", { count: "exact" });
@@ -54,7 +54,7 @@ async function Admin({ searchParams }: { searchParams: Promise<SearchParams> }) 
     <AdminLayout title="Administração da plataforma">
       <div className={styles.lead}>
         <p>Gerencie as lojas e os acessos do INOVA SCALE.</p>
-        <a href="#nova-loja" className={styles.primary}>Cadastrar loja</a>
+        <Link href="/inova/lojas/nova" className={styles.primary}>Cadastrar loja</Link>
       </div>
       {typeof params.aviso === "string" && <p role="status" className={styles.notice}>{params.aviso}</p>}
       <dl className={styles.metrics} aria-label="Indicadores da plataforma">
@@ -75,7 +75,7 @@ async function Admin({ searchParams }: { searchParams: Promise<SearchParams> }) 
           <h2 id="lojas-titulo">Estabelecimentos</h2>
           {!list.error && <span className={styles.muted}>{list.count ?? 0} no resultado</span>}
         </div>
-        <form method="get" action="/inova#lojas" role="search" className={styles.filters}>
+        <form key={JSON.stringify([search, status])} method="get" action="/inova#lojas" role="search" className={styles.filters}>
           <label>Buscar por nome<input type="search" name="busca" maxLength={100} defaultValue={search} placeholder="Nome da loja" /></label>
           <label>Publicação<select name="status" defaultValue={status}>
             <option value="">Todos</option>
@@ -83,6 +83,7 @@ async function Admin({ searchParams }: { searchParams: Promise<SearchParams> }) 
             <option value="rascunho">Fora do ar</option>
           </select></label>
           <button type="submit" className={styles.secondary}>Filtrar</button>
+          {(search || status) && <Link href="/inova#lojas">Limpar filtros</Link>}
         </form>
         {list.error && <p role="alert" className={styles.notice}>Não foi possível consultar os estabelecimentos.</p>}
         {!list.error && !list.data?.length && (
@@ -112,12 +113,6 @@ async function Admin({ searchParams }: { searchParams: Promise<SearchParams> }) 
             {!list.error && page < lastPage && <Link href={listLink(search, status, page + 1)}>Próxima</Link>}
           </nav>
         )}
-      </section>
-
-      <section id="nova-loja" className={styles.section} aria-labelledby="nova-loja-titulo">
-        <h2 id="nova-loja-titulo">Nova loja</h2>
-        <p className={styles.muted}>O cardápio fica fora do ar até ser publicado.</p>
-        <StoreForm />
       </section>
 
       <section id="auditoria" className={styles.section} aria-labelledby="auditoria-titulo">
