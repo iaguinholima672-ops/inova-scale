@@ -84,7 +84,7 @@ const dishes: Dish[] = [
 export default function Home() {
   return (
     <>
-      <MenuBagAdapter restaurant={restaurant} dishes={dishes} />
+      <MenuBagAdapter restaurant={restaurant} dishes={dishes.map((dish) => ({ ...dish, modelUrl: `/api/demo/model/${dish.id}`, modelIllustrative: true }))} />
       <footer className="bg-[#181411] px-5 pb-24 pt-5 text-center text-[#ffad66]">
         <Link href="/entrar" className="underline underline-offset-4">Acessar gestão INOVA SCALE</Link>
       </footer>

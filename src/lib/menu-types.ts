@@ -7,6 +7,7 @@ export type Dish = {
   image: string;
   imageAlt?: string;
   modelUrl?: string;
+  modelIllustrative?: boolean;
   badge?: string;
 };
 

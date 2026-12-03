@@ -22,6 +22,8 @@ export function DishModelViewer({ source, name }: { source: string; name: string
       const viewer = document.createElement("model-viewer");
       viewer.setAttribute("alt", `Modelo 3D de ${name}`);
       viewer.setAttribute("camera-controls", "");
+      viewer.setAttribute("camera-orbit", "25deg 54deg auto");
+      viewer.setAttribute("shadow-intensity", "0.8");
       viewer.setAttribute("touch-action", "pan-y");
       viewer.setAttribute("interaction-prompt", "none");
       viewer.style.cssText = "width:100%;height:100%;display:block";

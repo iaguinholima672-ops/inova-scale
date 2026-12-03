@@ -75,12 +75,13 @@ export function DishDetails({ dish, onClose, onAdd }: Props) {
             <h2 id="dish-details-title" className="ix-display">{dish.name}</h2>
             <p className="dish-detail-price">{formatBRL(dish.price)}</p>
             {dish.description && <p className="dish-detail-description">{dish.description}</p>}
+            {showModel && dish.modelIllustrative && <p className="dish-detail-description">Modelo ilustrativo da demonstração.</p>}
             {dish.modelUrl && (
               <button type="button" aria-pressed={showModel} onClick={() => setShowModel((current) => !current)} className="dish-detail-model">
                 <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">
                   <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm0 9 8-4.5M12 12 4 7.5M12 12v9" />
                 </svg>
-                {showModel ? (dish.image ? "Voltar à foto" : "Fechar visualização 3D") : "Veja seu prato antes de pedir"}
+                {showModel ? (dish.image ? "Voltar à foto" : "Fechar visualização 3D") : "Ver prato em 3D"}
               </button>
             )}
           </div>

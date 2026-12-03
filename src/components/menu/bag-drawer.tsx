@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { PointerEvent } from "react";
 import type { BagApi } from "@/lib/bag-types";
-import { OrderForm } from "./order-form";
+import { OrderForm, type OrderRequest } from "./order-form";
 import { formatBRL } from "@/lib/menu-types";
 
 type BagDrawerProps = {
@@ -22,6 +22,9 @@ export function BagDrawer({
   storeSlug,
 }: BagDrawerProps) {
   const [sendingOrder, setSendingOrder] = useState(false);
+  const [demoDone, setDemoDone] = useState(false);
+  const [receipt, setReceipt] = useState<string | null>(null);
+  const request = useRef<OrderRequest>(null);
   const dragStartY = useRef<number | null>(null);
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -49,6 +52,16 @@ export function BagDrawer({
   }, [onClose, open, sendingOrder]);
 
   if (!open) return null;
+
+  function getRequestId(payload: string) {
+    if (request.current?.payload !== payload) request.current = { id: crypto.randomUUID(), payload };
+    return request.current.id;
+  }
+
+  function showReceipt(id: string) {
+    request.current = null;
+    setReceipt(id);
+  }
 
   function startDrag(event: PointerEvent<HTMLElement>) {
     if (event.pointerType !== "mouse") dragStartY.current = event.clientY;
@@ -124,7 +137,7 @@ export function BagDrawer({
                   <button
                     type="button"
                     onClick={() => bag.increment(dish.id)}
-                    disabled={sendingOrder}
+                    disabled={sendingOrder || quantity >= 50}
                     aria-label={`Adicionar uma unidade de ${dish.name}`}
                   >
                     +
@@ -146,7 +159,21 @@ export function BagDrawer({
           <span>{storeSlug ? "Subtotal" : "Subtotal demonstrativo"}</span>
           <strong>{formatBRL(bag.subtotal)}</strong>
         </div>
-        {storeSlug && <OrderForm slug={storeSlug} bag={bag} onSending={setSendingOrder} />}
+        {storeSlug ? (
+          <>
+            <OrderForm slug={storeSlug} bag={bag} onSending={setSendingOrder} getRequestId={getRequestId} onReceipt={showReceipt} />
+            {!bag.count && receipt && <p role="status" className="order-flow-note">Pedido <strong>#{receipt}</strong> enviado ao estabelecimento. Nenhum pagamento foi cobrado.</p>}
+          </>
+        ) : (
+          <div className="grid gap-2">
+            <p className="order-flow-note">Demonstração Lume. A sacola é de teste e não envia pedidos nem cobra valores.</p>
+            {bag.count > 0 && <button className="checkout-button" type="button" onClick={() => {
+              setDemoDone(true);
+              bag.clear();
+            }}>Simular pedido</button>}
+            {!bag.count && demoDone && <p role="status" className="order-flow-note">Simulação concluída. Nenhum pedido real foi enviado.</p>}
+          </div>
+        )}
         <div className="bag-drawer-actions">
           <button
             className="bag-clear-button"
@@ -156,6 +183,7 @@ export function BagDrawer({
           >
             Esvaziar sacola
           </button>
+          <button className="bag-clear-button" type="button" disabled={sendingOrder} onClick={onClose}>Continuar no cardápio</button>
         </div>
       </section>
     </div>

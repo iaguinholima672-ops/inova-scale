@@ -29,7 +29,7 @@ export function useMenuBagAdapter(dishes: Dish[], demo = true): BagApi {
     function increment(dishId: string, quantity = 1) {
       setQuantities((current) => ({
         ...current,
-        [dishId]: (current[dishId] ?? 0) + quantity,
+        [dishId]: Math.min(50, (current[dishId] ?? 0) + quantity),
       }));
     }
 

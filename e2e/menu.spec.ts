@@ -103,3 +103,44 @@ test("o catálogo móvel alterna a faixa de pratos e respeita movimento reduzido
   await expect(detail).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Ver prato", exact: true })).toBeFocused();
 });
+
+test("a demonstração oferece um arquivo 3D diferente para cada prato", async ({ request }) => {
+  const ids = ["insalata", "pizza", "tagliatelle", "farfalle", "grigliata", "pizza-bianca", "tiramisu", "torta"];
+  for (const id of ids) {
+    const response = await request.get(`/api/demo/model/${id}`);
+    expect(response.ok()).toBe(true);
+    expect(response.headers()["content-type"]).toContain("model/gltf-binary");
+    const glb = await response.body();
+    expect(glb.toString("ascii", 0, 4)).toBe("glTF");
+    expect(glb.readUInt32LE(4)).toBe(2);
+    expect(glb.length).toBe(glb.readUInt32LE(8));
+    const info = JSON.parse(glb.toString("utf8", 20, 20 + glb.readUInt32LE(12)));
+    expect(info.nodes[0].name).toBe(id);
+  }
+  expect((await request.get("/api/demo/model/indisponivel")).status()).toBe(404);
+});
+
+test("o 3D abre no detalhe e é identificado como ilustrativo", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Ver prato", exact: true }).click();
+  const detail = page.getByRole("dialog", { name: "Pizza della casa" });
+  await detail.getByRole("button", { name: "Ver prato em 3D" }).click();
+  await expect(detail.getByText("Modelo ilustrativo da demonstração.")).toBeVisible();
+  await expect(detail.locator("model-viewer")).toHaveAttribute("src", "/api/demo/model/pizza");
+  await detail.getByRole("button", { name: "Voltar à foto" }).click();
+  await expect(detail.locator("model-viewer")).toHaveCount(0);
+});
+
+test("a sacola da demonstração simula o pedido sem enviar dados", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Abrir sacola com 2 itens" }).click();
+  const bag = page.getByRole("dialog", { name: "Sua sacola" });
+  await expect(bag.getByText("A sacola é de teste", { exact: false })).toBeVisible();
+  let submit = false;
+  page.on("request", (request) => { if (request.method() === "POST") submit = true; });
+  await bag.getByRole("button", { name: "Simular pedido" }).click();
+  await expect(bag.getByRole("status")).toHaveText("Simulação concluída. Nenhum pedido real foi enviado.");
+  expect(submit).toBe(false);
+  await bag.getByRole("button", { name: "Continuar no cardápio" }).click();
+  await expect(bag).toHaveCount(0);
+});

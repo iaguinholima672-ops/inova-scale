@@ -960,3 +960,14 @@ html:has(.ix-dish-dialog[open]) {
   .ix-dish-dialog[open], .ix-dish-dialog::backdrop, .dish-detail-media img, .dish-detail-info,
   .menu-headline span, .menu-headline em { animation: none !important; }
 }
+
+/* Sacola e revisão de pedido */
+.ix-root .order-flow-note {
+  margin-block: 8px;
+  color: var(--ix-muted);
+  font-size: .875rem;
+  line-height: 1.45;
+}
+.ix-root .order-flow-note[role="alert"] { color: #ffb4ac; }
+.ix-root .drawer-items { min-height: 5rem; }
+.ix-root .cart-drawer { overflow-y: auto; }
