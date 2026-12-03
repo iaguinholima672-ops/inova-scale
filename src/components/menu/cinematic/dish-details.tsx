@@ -18,7 +18,7 @@ export function DishDetails({ dish, onClose, onAdd }: Props) {
   const exitTimer = useRef<number | undefined>(undefined);
   const reduced = useReducedMotion();
   const [quantity, setQuantity] = useState(1);
-  const [showModel, setShowModel] = useState(false);
+  const [showModel, setShowModel] = useState(() => Boolean(dish.modelUrl));
   const [closing, setClosing] = useState(false);
   const visual = Boolean(dish.image || dish.modelUrl);
 
@@ -57,7 +57,7 @@ export function DishDetails({ dish, onClose, onAdd }: Props) {
         {visual && (
           <div className="dish-detail-media" data-model={showModel}>
             {showModel && dish.modelUrl ? (
-              <DishModelViewer source={dish.modelUrl} name={dish.name} />
+              <DishModelViewer source={dish.modelUrl} name={dish.name} poster={dish.image || undefined} tableAR illustrative={dish.modelIllustrative} />
             ) : dish.image && (
               <Image src={dish.image} unoptimized={dish.image.startsWith("/api/inova/photo/")}
                 alt={dish.imageAlt ?? dish.name} fill sizes="(min-width: 920px) 448px, (min-width: 761px) 50vw, 100vw" />
@@ -75,7 +75,15 @@ export function DishDetails({ dish, onClose, onAdd }: Props) {
             <h2 id="dish-details-title" className="ix-display">{dish.name}</h2>
             <p className="dish-detail-price">{formatBRL(dish.price)}</p>
             {dish.description && <p className="dish-detail-description">{dish.description}</p>}
+            {Boolean(dish.ingredients?.length) && <div className="dish-detail-description">
+              <strong>Ingredientes</strong>
+              <p>{dish.ingredients?.join(", ")}.</p>
+            </div>}
+            {!showModel && dish.photoIllustrative && <p className="dish-detail-description">Imagem ilustrativa gerada. A apresentação real pode variar.</p>}
             {showModel && dish.modelIllustrative && <p className="dish-detail-description">Modelo ilustrativo da demonstração.</p>}
+            {showModel && dish.modelUrl && (
+              <p className="dish-detail-description">Arraste para girar. Em um celular compatível, toque em <strong>Ver na minha mesa</strong> e aponte para uma superfície plana.</p>
+            )}
             {dish.modelUrl && (
               <button type="button" aria-pressed={showModel} onClick={() => setShowModel((current) => !current)} className="dish-detail-model">
                 <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round">

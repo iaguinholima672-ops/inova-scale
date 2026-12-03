@@ -166,7 +166,7 @@ export function BagDrawer({
           </>
         ) : (
           <div className="grid gap-2">
-            <p className="order-flow-note">Demonstração Lume. A sacola é de teste e não envia pedidos nem cobra valores.</p>
+            <p className="order-flow-note">Cardápio de demonstração. A sacola é de teste e não envia pedidos nem cobra valores.</p>
             {bag.count > 0 && <button className="checkout-button" type="button" onClick={() => {
               setDemoDone(true);
               bag.clear();

@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import { useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, MotionConfig, motion, useReducedMotion } from "motion/react";
 import type { Dish, Restaurant } from "@/lib/menu-types";
@@ -57,7 +58,7 @@ export function CinematicExperience({
     const search = normalizeSearch(query.trim());
     return dishes.filter((dish) =>
       (active === ALL || dish.category === active) &&
-      normalizeSearch(`${dish.name} ${dish.description} ${dish.category}`).includes(search),
+      normalizeSearch(`${dish.name} ${dish.description} ${dish.ingredients?.join(" ") ?? ""} ${dish.category}`).includes(search),
     );
   }, [dishes, active, query]);
 
@@ -76,7 +77,11 @@ export function CinematicExperience({
         <div className="menu-frame menu-shell">
           <aside className="menu-rail" aria-label="Restaurante">
             <a className="menu-brand" href="#topo">
-              <span className="menu-brand-mark" aria-hidden="true">{restaurant.name.trim().slice(0, 1).toUpperCase()}</span>
+              {restaurant.logo ? (
+                <Image src={restaurant.logo} alt="" width={52} height={52} className="menu-brand-logo" />
+              ) : (
+                <span className="menu-brand-mark" aria-hidden="true">{restaurant.name.trim().slice(0, 1).toUpperCase()}</span>
+              )}
               <span>{restaurant.name}</span>
             </a>
             <nav aria-label="Navegação do cardápio" className="menu-rail-nav">

@@ -1,92 +1,26 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import MenuBagAdapter from "@/components/menu/menu-bag-adapter";
-import type { Dish, Restaurant } from "@/lib/menu-types";
+import { londonDishes, londonRestaurant } from "@/lib/demo/london-menu";
 
-const restaurant: Restaurant = {
-  name: "LUME",
-  subtitle: "OSTERIA CONTEMPORÂNEA",
-  location: "PINHEIROS · SÃO PAULO",
-  hours: "TER — DOM · 19H ÀS 23H",
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+  title: "London Pub Food’n Bar | Cardápio de demonstração",
+  description: "Cardápio ilustrativo do London Pub Food’n Bar em Petrolina, no INOVA SCALE.",
 };
-
-const dishes: Dish[] = [
-  {
-    id: "insalata",
-    name: "Insalata dell’orto",
-    description: "Tomates maduros, folhas da estação, stracciatella e pesto.",
-    category: "Antipasti",
-    price: 42,
-    image: "/menu/burrata.jpg",
-    badge: "Fresca",
-  },
-  {
-    id: "pizza",
-    name: "Pizza della casa",
-    description: "Massa de longa fermentação, pomodoro, mozzarella e manjericão.",
-    category: "Da casa",
-    price: 68,
-    image: "/menu/pizza-burrata.jpg",
-    badge: "Favorito",
-  },
-  {
-    id: "tagliatelle",
-    name: "Tagliatelle al ragù",
-    description: "Massa fresca feita à mão, ragù lento e parmesão 24 meses.",
-    category: "Massas",
-    price: 74,
-    image: "/menu/pasta-al-ragu.jpg",
-    badge: "Da casa",
-  },
-  {
-    id: "farfalle",
-    name: "Farfalle al pesto",
-    description: "Pesto de manjericão, tomates doces e lascas de grana padano.",
-    category: "Massas",
-    price: 64,
-    image: "/menu/tagliatelle.jpg",
-  },
-  {
-    id: "grigliata",
-    name: "Grigliata toscana",
-    description: "Cortes na brasa, legumes tostados e molho da casa.",
-    category: "Da casa",
-    price: 86,
-    image: "/menu/filetto.jpg",
-    badge: "Na brasa",
-  },
-  {
-    id: "pizza-bianca",
-    name: "Pizza bianca al forno",
-    description: "Mozzarella cremosa, tomate assado, azeite e ervas frescas.",
-    category: "Da casa",
-    price: 62,
-    image: "/menu/focaccia.jpg",
-  },
-  {
-    id: "tiramisu",
-    name: "Tiramisù della casa",
-    description: "Creme de mascarpone, café espresso e cacau intenso.",
-    category: "Sobremesas",
-    price: 32,
-    image: "/menu/tiramisu.jpg",
-    badge: "Feito aqui",
-  },
-  {
-    id: "torta",
-    name: "Torta al cioccolato",
-    description: "Chocolate amargo, creme aveludado e um toque de flor de sal.",
-    category: "Sobremesas",
-    price: 29,
-    image: "/menu/torta.jpg",
-  },
-];
 
 export default function Home() {
   return (
     <>
-      <MenuBagAdapter restaurant={restaurant} dishes={dishes.map((dish) => ({ ...dish, modelUrl: `/api/demo/model/${dish.id}`, modelIllustrative: true }))} />
-      <footer className="bg-[#181411] px-5 pb-24 pt-5 text-center text-[#ffad66]">
-        <Link href="/entrar" className="underline underline-offset-4">Acessar gestão INOVA SCALE</Link>
+      <MenuBagAdapter restaurant={londonRestaurant} dishes={londonDishes} />
+      <footer className="bg-[#181411] px-5 pb-24 pt-8 text-center text-[#ffdfbd]">
+        <section aria-labelledby="sob-consulta" className="mx-auto max-w-xl space-y-2">
+          <h2 id="sob-consulta" className="text-lg font-bold">Sob consulta</h2>
+          <p><strong>Sobremesas:</strong> consulte opções e preços.</p>
+          <p><strong>Vinhos e whiskys:</strong> consulte rótulos e preços.</p>
+          <p className="mt-6 text-sm">Cardápio de demonstração do INOVA SCALE. Não recebe pedidos reais. Imagens geradas são ilustrativas.</p>
+        </section>
+        <Link href="/entrar" className="mt-4 inline-block text-[#ffad66] underline underline-offset-4">Acessar gestão INOVA SCALE</Link>
       </footer>
     </>
   );

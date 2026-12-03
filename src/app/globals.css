@@ -508,6 +508,38 @@ html:has(.ix-dish-dialog[open]) {
   background: #ff9a4011; font-size: .8rem; font-weight: 800; text-align: center;
 }
 .dish-detail-model:hover, .dish-detail-model[aria-pressed="true"] { background: #ff9a4029; }
+.dish-ar-launch, .dish-ar-exit {
+  background: #fff4e9; color: #241911; border: 1px solid #24191166;
+  padding: .55rem .85rem; min-height: 44px; border-radius: 999px; font-size: .875rem;
+  line-height: 1.2; font-weight: 700; white-space: nowrap; cursor: pointer;
+  box-shadow: 0 4px 14px #0005;
+}
+.dish-ar-launch:focus-visible, .dish-ar-exit:focus-visible { outline: 3px solid #f59d5c; outline-offset: 2px; }
+.dish-ar-launch {
+  position: absolute; inset: auto 0 1rem; width: min(19rem, calc(100% - 2rem));
+  left: 50%; transform: translateX(-50%); z-index: 2;
+  background: #f5a86c; color: #21160e; min-height: 48px; border-color: #edb892;
+  box-shadow: 0 5px 22px #0c080684;
+}
+.menu-dish-3d {
+  margin-inline: auto .4rem; border: 1px solid #d0a17174; border-radius: 999px;
+  color: #ffdbb4; padding: .18rem .5rem; font-size: .69rem; line-height: 1.15;
+  font-weight: 800; letter-spacing: .09em;
+}
+.dish-ar-exit { position: absolute; top: max(1rem, env(safe-area-inset-top)); right: 1rem; }
+.dish-ar-prompt {
+  display: none; position: absolute; inset: auto 1rem max(1.5rem, env(safe-area-inset-bottom));
+  width: fit-content; margin: auto; padding: .65rem .8rem; text-align: center;
+  color: #fff; background: #241911ed; border-radius: .5rem; font-size: .875rem;
+}
+model-viewer[ar-status="session-started"] .dish-ar-prompt { display: block; }
+model-viewer:is([ar-status="session-started"], [ar-status="object-placed"]) .dish-ar-launch { display: none; }
+.dish-ar-error {
+  position: absolute; inset: .75rem .75rem auto; margin: 0;
+  color: #fff; background: #241911ed; border-radius: .5rem;
+  padding: .65rem .8rem; font-size: .875rem; pointer-events: none;
+}
+
 .dish-detail-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding-top: 15px; border-top: 1px solid var(--ix-line); }
 .dish-detail-quantity { display: flex; align-items: center; gap: 7px; font-weight: 800; }
 .dish-detail-quantity button { width: 38px; height: 38px; border: 1px solid var(--ix-line); border-radius: 50%; background: #fff6ec13; font-size: 1.1rem; }
@@ -565,6 +597,12 @@ html:has(.ix-dish-dialog[open]) {
   overflow-wrap: anywhere;
 }
 
+.menu-brand-logo {
+  flex: none; width: 48px; height: 48px; object-fit: contain;
+}
+@media (max-width: 760px) {
+  .menu-brand-logo { width: 36px; height: 36px; }
+}
 .menu-brand-mark {
   display: grid;
   flex: 0 0 40px;

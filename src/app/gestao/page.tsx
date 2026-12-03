@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { DishModelPreview } from "@/components/menu/model-viewer";
 import { meshyModelUrl } from "@/lib/inova/model-file";
 import { ManualModelUpload } from "@/components/inova/manual-model-upload";
+import { ModelPhotoForm } from "@/components/inova/model-photo-form";
 import { Console } from "@/components/inova/console";
 import { requireSession } from "@/lib/inova/supabase";
 import { formatBRL } from "@/lib/menu-types";
@@ -95,15 +96,7 @@ async function StoreConsole({ searchParams }: { searchParams: Promise<{ loja?: s
             <details><summary>{product.name} · {formatBRL(product.price_cents / 100)}</summary>
               <ProductForm store={store.id} product={product} />
               {storageConfigured && <ManualModelUpload store={store.id} product={product.id} />}
-              {product.image_path && modelConfigured && <form action={startModel}>
-                <input type="hidden" name="store" value={store.id} />
-                <input type="hidden" name="product" value={product.id} />
-                <label>Acabamento do modelo<select name="quality" defaultValue="pbr">
-                  <option value="pbr">Texturas com material e iluminação (PBR)</option>
-                  <option value="standard">Textura padrão</option>
-                </select></label>
-                <button type="submit" disabled={!modelConfigured}>Gerar modelo 3D da foto</button>
-              </form>}
+              {modelConfigured && <ModelPhotoForm store={store.id} product={product.id} generate={startModel} />}
             </details>
           </article>
         ))}

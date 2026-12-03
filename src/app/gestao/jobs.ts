@@ -5,8 +5,10 @@ import { requireStore } from "@/lib/inova/permissions";
 import { downloadGlb, meshyModelUrl, modelPath } from "@/lib/inova/model-file";
 import { GLB_CONTENT_TYPE, MODEL_BUCKET } from "@/lib/inova/model-limits";
 import { serviceDatabase } from "@/lib/inova/service";
+import { readModelPhotos } from "@/lib/inova/meshy-photos";
 
-const endpoint = "https://api.meshy.ai/openapi/v1/image-to-3d";
+const singleEndpoint = "https://api.meshy.ai/openapi/v1/image-to-3d";
+const multiEndpoint = "https://api.meshy.ai/openapi/v1/multi-image-to-3d";
 
 export async function startModel(form: FormData) {
   const store = field(form, "store");
@@ -18,9 +20,12 @@ export async function startModel(form: FormData) {
 
   const product = field(form, "product");
   if (!uuid.test(product)) result(path, "Produto inválido.");
-  const { data } = await db.from("inova_products").select("image_path")
+  const { data } = await db.from("inova_products").select("id")
     .eq("store_id", store).eq("id", product).maybeSingle();
-  if (!data?.image_path?.startsWith(`${store}/`)) result(path, "Envie uma foto do produto primeiro.");
+  if (!data?.id) result(path, "Produto não encontrado neste estabelecimento.");
+  if (form.get("confirmed") !== "yes") result(path, "Confirme o uso de créditos e o envio das fotos à Meshy.");
+  const photos = await readModelPhotos(form).catch(() => null);
+  if (!photos) result(path, "Envie três fotos diferentes: frente, de cima e lado oposto.");
 
   const reservation = await service.rpc("inova_reserve_3d_job", { target: store, product });
   if (reservation.error || typeof reservation.data !== "string") result(path, "Não foi possível iniciar. Confira o limite diário e trabalhos ativos neste produto.");
@@ -28,11 +33,12 @@ export async function startModel(form: FormData) {
   let status = "verificar";
   let providerId: string | undefined;
   try {
-    const photo = db.storage.from("inova-photos").getPublicUrl(data.image_path).data.publicUrl;
-    const response = await fetch(endpoint, {
+    const response = await fetch(multiEndpoint, {
       method: "POST",
       headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ image_url: photo, enable_pbr: form.get("quality") !== "standard" }),
+      body: JSON.stringify({
+        image_urls: photos, ai_model: "meshy-7.1", should_texture: true, enable_pbr: true, texture_resolution: "2k",
+      }),
       signal: AbortSignal.timeout(15000),
       redirect: "error",
     });
@@ -72,10 +78,13 @@ export async function refreshModel(form: FormData) {
     result(path, "Processamento indisponível.");
   }
 
-  const response = await fetch(`${endpoint}/${job.provider_id}`, {
+  // Existing jobs remain compatible without migrating the database.
+  const lookup = (endpoint: string) => fetch(`${endpoint}/${job.provider_id}`, {
     headers: { Authorization: `Bearer ${token}` }, cache: "no-store",
     signal: AbortSignal.timeout(10000), redirect: "error",
   }).catch(() => null);
+  let response = await lookup(multiEndpoint);
+  if (response?.status === 404) response = await lookup(singleEndpoint);
   if (!response?.ok) result(path, "Não foi possível atualizar o processamento.");
   const output = await response.json().catch(() => null);
   if (!output) result(path, "Resposta inválida da Meshy.");

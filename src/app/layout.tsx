@@ -8,9 +8,8 @@ const geistSans = Geist({
 });
 
 export const metadata: Metadata = {
-  title: "Lume Osteria | Cucina contemporânea",
-  description:
-    "Um cardápio de sabores italianos, ingredientes da estação e receitas feitas com tempo.",
+  title: "INOVA SCALE | Cardápios digitais",
+  description: "Plataforma de cardápios digitais e gestão de pedidos.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

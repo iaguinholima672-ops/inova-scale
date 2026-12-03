@@ -67,16 +67,29 @@ automaticamente ao executar os testes.
    O cliente verá **Veja seu prato antes de pedir** no detalhe do produto
    disponível. **Retirar modelo do cardápio** desativa o acesso público.
 7. Se quiser gerar um modelo pela Meshy, configure também `MESHY_API_KEY`.
-   Abra um produto com foto, selecione **Gerar modelo 3D da foto** e use
-   **Atualizar status** até aparecer uma prévia. Para publicar, o servidor
-   importa o GLB da Meshy para o mesmo bucket privado. Se o link expirar,
-   use **Atualizar status** para renová-lo. Cada loja tem um limite de
-   cinco envios manuais e cinco solicitações de geração a cada 24 horas.
+   No produto, envie três fotos do mesmo prato: frente a 45°, de cima e
+   lado oposto a 45°. O navegador redimensiona as imagens antes de enviar.
+   Confirme o uso de créditos e use **Atualizar status** para acompanhar.
+   Confira a prévia e aprove o resultado; nenhuma geração publica sozinha.
+   A foto pública do cardápio permanece separada das três referências.
+   Cada loja tem limite de cinco solicitações de geração a cada 24 horas.
 
-A rota `/` conserva o cardápio de demonstração da Lume. Os cardápios reais
+A rota `/` apresenta a demonstração London Pub; `/demo/lume` mantém a demonstração 3D da Lume. A London usa fotos ilustrativas e só deve ganhar visualização 3D quando houver um GLB próprio aprovado. Os cardápios reais
 em `/cardapio/<slug>` usam o catálogo e os preços do Supabase. Pedidos
 enviados pelo cardápio registram itens no painel e não cobram valores.
 
+
+## Ver o prato na mesa
+
+No celular, abra um prato com o selo **3D**. Arraste o modelo para girar ou toque em **Ver na minha mesa**.
+O botão aparece quando o aparelho e o navegador têm suporte a realidade aumentada.
+Use Safari com Quick Look no iPhone ou Chrome com WebXR/Scene Viewer em um Android compatível.
+Aponte para uma mesa bem iluminada e siga a instrução da câmera para posicionar o prato.
+Sem suporte ou sem permissão da câmera, a visualização 3D continua disponível.
+A escala de um prato real depende das medidas do arquivo GLB; confirme o tamanho e a orientação
+em um celular antes de publicar cada modelo. Os oito modelos da demonstração Lume são recriações ilustrativas baseadas nas fotos do menu,
+com textura embutida, geometria indexada e um limite de 1 MiB por prato. Eles não
+substituem arquivos capturados dos pratos reais.
 
 ## Deploy manual no Netlify
 
