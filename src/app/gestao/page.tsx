@@ -3,11 +3,13 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { DishModelPreview } from "@/components/menu/model-viewer";
 import { meshyModelUrl } from "@/lib/inova/model-file";
+import { ManualModelUpload } from "@/components/inova/manual-model-upload";
 import { Console } from "@/components/inova/console";
 import { requireSession } from "@/lib/inova/supabase";
 import { formatBRL } from "@/lib/menu-types";
 import { saveProduct, updateOrder } from "./actions";
 import { publishModel, refreshModel, startModel } from "./jobs";
+import { retryManualModel } from "./manual-models";
 
 type Product = { id: string; name: string; category: string; description: string; price_cents: number; available: boolean; image_path: string | null; approved_job_id: string | null };
 const statuses = { recebido: "Recebido", preparando: "Preparando", concluido: "Concluído", cancelado: "Cancelado" };
@@ -47,11 +49,12 @@ async function StoreConsole({ searchParams }: { searchParams: Promise<{ loja?: s
     </Console>
   );
 
-  const modelConfigured = Boolean(process.env.MESHY_API_KEY && process.env.SUPABASE_SERVICE_ROLE_KEY);
+  const storageConfigured = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
+  const modelConfigured = storageConfigured && Boolean(process.env.MESHY_API_KEY);
   const [products, orders, jobs] = await Promise.all([
     db.from("inova_products").select("id,name,category,description,price_cents,available,image_path,approved_job_id").eq("store_id", store.id).order("name"),
     db.from("inova_orders").select("id,customer,status,total_cents,items,created_at").eq("store_id", store.id).order("created_at", { ascending: false }).limit(30),
-    db.from("inova_3d_jobs").select("id,product_id,status,model_url").eq("store_id", store.id).order("created_at", { ascending: false }).limit(50),
+    db.from("inova_3d_jobs").select("id,product_id,status,model_url,source").eq("store_id", store.id).order("created_at", { ascending: false }).limit(50),
   ]);
 
   return (
@@ -91,7 +94,8 @@ async function StoreConsole({ searchParams }: { searchParams: Promise<{ loja?: s
           <article key={product.id}>
             <details><summary>{product.name} · {formatBRL(product.price_cents / 100)}</summary>
               <ProductForm store={store.id} product={product} />
-              {product.image_path && <form action={startModel}>
+              {storageConfigured && <ManualModelUpload store={store.id} product={product.id} />}
+              {product.image_path && modelConfigured && <form action={startModel}>
                 <input type="hidden" name="store" value={store.id} />
                 <input type="hidden" name="product" value={product.id} />
                 <label>Acabamento do modelo<select name="quality" defaultValue="pbr">
@@ -104,25 +108,37 @@ async function StoreConsole({ searchParams }: { searchParams: Promise<{ loja?: s
           </article>
         ))}
       </section>
-      <section>
-        <h2>Processamentos 3D</h2>
-        {!modelConfigured && <p role="status">A geração precisa da chave Meshy e da credencial de servidor do Supabase nas variáveis do ambiente.</p>}
-        {jobs.error && <p role="alert">Não foi possível carregar os processamentos.</p>}
-        {jobs.data?.length === 0 && <p>Envie a foto de um produto para iniciar uma geração.</p>}
+      <section id="modelos-3d">
+        <h2>Modelos 3D</h2>
+        {!storageConfigured && <p role="status">Configure a credencial de servidor do Supabase para enviar e publicar arquivos GLB.</p>}
+        {jobs.error && <p role="alert">Não foi possível carregar os modelos. Confira se as migrações de 3D foram aplicadas.</p>}
+        {jobs.data?.length === 0 && <p>Abra um produto no catálogo para enviar seu modelo GLB.</p>}
         {jobs.data?.map((job) => {
           const product = products.data?.find(({ id }) => id === job.product_id);
           const published = product?.approved_job_id === job.id;
-          const model = meshyModelUrl(job.model_url);
+          const manual = job.source === "manual";
+          const model = manual
+            ? (job.status === "concluido" ? `/api/inova/model-preview/${job.id}` : null)
+            : meshyModelUrl(job.model_url);
+          const statusLabel = manual && job.status === "enviando"
+            ? "Aguardando arquivo"
+            : jobStatuses[job.status as keyof typeof jobStatuses];
           return (
           <article key={job.id}>
-            <h3>{product?.name ?? "Produto"} · {jobStatuses[job.status as keyof typeof jobStatuses]}</h3>
+            <h3>{product?.name ?? "Produto"} · {statusLabel}</h3>
+            <p>{manual ? "Arquivo enviado pela loja" : "Gerado na Meshy"}</p>
             {model && (
               <>
                 <DishModelPreview source={model} name={product?.name ?? "Produto"} />
                 <a href={model}>Baixar modelo GLB</a>
               </>
             )}
-            {["em_andamento", "concluido"].includes(job.status) && <form action={refreshModel}>
+            {manual && job.status === "enviando" && <form action={retryManualModel}>
+              <input type="hidden" name="store" value={store.id} />
+              <input type="hidden" name="id" value={job.id} />
+              <button type="submit">Validar arquivo enviado</button>
+            </form>}
+            {!manual && ["em_andamento", "concluido"].includes(job.status) && <form action={refreshModel}>
               <input type="hidden" name="store" value={store.id} />
               <input type="hidden" name="id" value={job.id} />
               <button type="submit">Atualizar status</button>

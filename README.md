@@ -43,7 +43,7 @@ automaticamente ao executar os testes.
    | --- | --- |
    | `SUPABASE_URL` | URL HTTPS do projeto existente |
    | `SUPABASE_PUBLISHABLE_KEY` | Chave pública do projeto (a chave anon legada também funciona) |
-   | `SUPABASE_SERVICE_ROLE_KEY` | Chave privada, usada pelo servidor para registrar as gerações 3D |
+   | `SUPABASE_SERVICE_ROLE_KEY` | Chave privada, usada pelo servidor para receber e publicar GLBs e registrar gerações 3D |
    | `MESHY_API_KEY` | Chave com créditos para a API Image to 3D da Meshy |
 
    Em ambiente com rede restrita, permita o host do seu projeto Supabase,
@@ -51,21 +51,27 @@ automaticamente ao executar os testes.
    `fonts.gstatic.com` para o build. O provedor precisa conseguir ler a
    foto pública no Storage. Os links dos GLBs usam `assets.meshy.ai`.
 4. Inicie a aplicação e acesse `/entrar` com a conta administrativa.
-   Em `/inova`, cadastre um estabelecimento e conceda acesso a um
-   responsável que já tenha uma conta verificada no Supabase Auth.
-5. Em `/gestao`, cadastre produtos, envie fotos e abra o cardápio do
-   estabelecimento pelo link da tela. Em `/cardapio/<slug>`, faça um
+   Em `/inova`, cadastre um estabelecimento. Na ficha da loja, conceda acesso
+   a um responsável que já tenha uma conta verificada no Supabase Auth.
+   O painel registra mudanças na loja, na publicação e nos acessos depois
+   da [migração de administração](supabase/migrations/20261202040000_inova_admin_operations.sql).
+5. Em `/gestao`, cadastre produtos e envie fotos. Volte à ficha da loja em
+   `/inova` e escolha **Publicar cardápio**. Em `/cardapio/<slug>`, faça um
    pedido usando o nome do cliente e confira se ele aparece na gestão.
-6. Em `/gestao`, abra um produto com foto e selecione **Gerar modelo 3D
-   da foto**. Consulte a tarefa com **Atualizar status** e baixe o GLB
-   quando estiver concluído. O limite é de cinco solicitações a cada 24 h
-   por estabelecimento. Um envio ambíguo precisa ser conferido na Meshy
-   antes de liberar nova tentativa desse produto. O link de download
-   tem validade definida pela Meshy. Use **Atualizar status** para obter
-   um link atualizado. **Aprovar e publicar modelo** grava o GLB
-   autossuficiente de até 32 MB no bucket privado `inova-models` e habilita
-   a visualização interativa no prato. **Retirar modelo do cardápio**
-   desativa a visualização pública.
+6. Para usar 3D sem Meshy, aplique a [migração de envios manuais](supabase/migrations/20261202050000_inova_manual_models.sql).
+   Configure `SUPABASE_SERVICE_ROLE_KEY` nas variáveis do servidor no
+   Netlify. Em `/gestao`, abra um produto e escolha **Enviar modelo**.
+   Use um GLB de até 32 MB com a geometria e as texturas no próprio
+   arquivo. O envio vai direto para o bucket privado no Supabase. Em
+   **Modelos 3D**, confira a prévia e escolha **Aprovar e publicar modelo**.
+   O cliente verá **Veja seu prato antes de pedir** no detalhe do produto
+   disponível. **Retirar modelo do cardápio** desativa o acesso público.
+7. Se quiser gerar um modelo pela Meshy, configure também `MESHY_API_KEY`.
+   Abra um produto com foto, selecione **Gerar modelo 3D da foto** e use
+   **Atualizar status** até aparecer uma prévia. Para publicar, o servidor
+   importa o GLB da Meshy para o mesmo bucket privado. Se o link expirar,
+   use **Atualizar status** para renová-lo. Cada loja tem um limite de
+   cinco envios manuais e cinco solicitações de geração a cada 24 horas.
 
 A rota `/` conserva o cardápio de demonstração da Lume. Os cardápios reais
 em `/cardapio/<slug>` usam o catálogo e os preços do Supabase. Pedidos

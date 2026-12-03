@@ -3,6 +3,7 @@
 import { field, result, uuid } from "@/lib/inova/forms";
 import { requireStore } from "@/lib/inova/permissions";
 import { downloadGlb, meshyModelUrl, modelPath } from "@/lib/inova/model-file";
+import { GLB_CONTENT_TYPE, MODEL_BUCKET } from "@/lib/inova/model-limits";
 import { serviceDatabase } from "@/lib/inova/service";
 
 const endpoint = "https://api.meshy.ai/openapi/v1/image-to-3d";
@@ -66,7 +67,7 @@ export async function refreshModel(form: FormData) {
 
   const id = field(form, "id");
   const { data: job } = await db.from("inova_3d_jobs").select("provider_id,status")
-    .eq("id", id).eq("store_id", store).maybeSingle();
+    .eq("id", id).eq("store_id", store).eq("source", "meshy").maybeSingle();
   if (!job?.provider_id || !uuid.test(job.provider_id) || !["em_andamento", "concluido"].includes(job.status)) {
     result(path, "Processamento indisponível.");
   }
@@ -97,17 +98,21 @@ export async function publishModel(form: FormData) {
   const publish = form.get("operation") === "publish";
   if (!uuid.test(id) || !["publish", "unpublish"].includes(field(form, "operation"))) result(path, "Operação inválida.");
 
-  const { data: job } = await db.from("inova_3d_jobs").select("product_id,status,model_url")
+  const { data: job } = await db.from("inova_3d_jobs").select("product_id,status,model_url,source")
     .eq("id", id).eq("store_id", store).maybeSingle();
   if (job?.status !== "concluido") result(path, "O modelo precisa estar concluído.");
 
-  if (publish) {
+  const bucket = service.storage.from(MODEL_BUCKET);
+  const object = modelPath(store, job.product_id, id);
+  if (publish && job.source === "manual") {
+    const { data: exists, error } = await bucket.exists(object);
+    if (error || !exists) result(path, "O arquivo GLB não está mais disponível. Envie o modelo novamente.");
+  } else if (publish) {
     const source = meshyModelUrl(job.model_url);
     if (!source) result(path, "Atualize o status para obter o arquivo GLB.");
     const file = await downloadGlb(source).catch(() => null);
     if (!file) result(path, "Não foi possível importar o GLB. Atualize o status e confira se o arquivo tem até 32 MB.");
-    const { error } = await service.storage.from("inova-models")
-      .upload(modelPath(store, job.product_id, id), file, { contentType: "model/gltf-binary", upsert: true });
+    const { error } = await bucket.upload(object, file, { contentType: GLB_CONTENT_TYPE, upsert: true });
     if (error) result(path, "Não foi possível guardar o GLB no Supabase.");
   }
 
